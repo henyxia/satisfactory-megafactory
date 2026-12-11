@@ -1,0 +1,4 @@
+[tools]
+go = "1.24"
+task = "3.55.0"
+"aqua:air-verse/air" = "1.67.5"

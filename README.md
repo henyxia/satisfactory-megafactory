@@ -69,3 +69,13 @@ The list being:
 - [x] Allow multiple Megafactory
 - [ ] Compute input and output speed per floor
 - [ ] Render floor plan with lift usage
+
+## Development
+
+Tooling (Go, [Task](https://taskfile.dev) and [Air](https://github.com/air-verse/air)) is managed by [mise](https://mise.jdx.dev):
+
+```sh
+mise install   # install pinned tools
+task dev       # live-reload dev server, open http://localhost:8081
+task build     # build ./tmp/megafactory
+```
