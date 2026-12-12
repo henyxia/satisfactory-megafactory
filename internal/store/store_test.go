@@ -59,3 +59,31 @@ func TestMigrateDropsLegacySchema(t *testing.T) {
 		t.Errorf("factories after re-migrate = %d, want 1", n)
 	}
 }
+
+// Every seeded item has its in-game color: a valid, distinct color dark
+// enough that a filled slot never looks free.
+func TestItemColors(t *testing.T) {
+	db, err := Open(filepath.Join(t.TempDir(), "colors.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var items []models.Item
+	if err := db.Find(&items).Error; err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, it := range items {
+		c, ok := models.TrueColor(it.Name)
+		if !ok {
+			t.Errorf("%s has no color", it.Name)
+			continue
+		}
+		if l := models.Luminance(c); l == 0 && c != "#000000" || l > models.Luminance("#d8d8d8") {
+			t.Errorf("%s: color %s is invalid or too light", it.Name, c)
+		}
+		if other, dup := seen[c]; dup {
+			t.Errorf("%s and %s share %s", it.Name, other, c)
+		}
+		seen[c] = it.Name
+	}
+}
