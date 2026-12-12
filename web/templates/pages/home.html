@@ -1,0 +1,47 @@
+{{define "content"}}
+<main class="page">
+  <div class="row">
+    <section class="grow" aria-labelledby="h-factories">
+      <div>
+        <h1 id="h-factories">Megafactories</h1>
+        <p class="muted">Each one is a building of stacked levels, fed by lifts on its four sides.</p>
+      </div>
+      <div class="cards">
+        {{range .Cards}}
+        <a class="fcard" href="/factories/{{.F.ID}}">
+          <div class="inline" style="justify-content: space-between; align-items: flex-start">
+            <div>
+              <h2 style="font-size: 18px">{{.F.Name}}</h2>
+              <p class="small muted">{{.F.PositionsNorth}} / {{.F.PositionsEast}} / {{.F.PositionsSouth}} / {{.F.PositionsWest}} positions · Belt Mk{{.F.Belt}}</p>
+            </div>
+            {{if .P.Issues}}<span class="chip warn">{{len .P.Issues}} issue{{if gt (len .P.Issues) 1}}s{{end}}</span>{{else if .S.Counts.Total}}<span class="chip ok">No issues</span>{{else}}<span class="chip">Empty</span>{{end}}
+          </div>
+          <div class="progress" aria-hidden="true">
+            {{if .S.Counts.Done}}<span style="flex: {{.S.Counts.Done}}; background: var(--ok-fg)"></span>{{end}}
+            {{if .S.Counts.Building}}<span style="flex: {{.S.Counts.Building}}; background: var(--info-fg)"></span>{{end}}
+            {{if .S.Counts.Planned}}<span style="flex: {{.S.Counts.Planned}}; background: var(--line-strong)"></span>{{end}}
+            {{if not .S.Counts.Total}}<span style="flex: 1; background: var(--line-soft)"></span>{{end}}
+          </div>
+          <p class="small muted">{{.S.Counts.Total}} levels · {{.S.Counts.Done}} done · {{.S.Counts.Building}} building · {{.S.Counts.Planned}} planned</p>
+          <div class="stats">
+            <div><div class="small muted">Ports</div><div class="mono strong">{{.S.UsedPorts}} / {{.F.PortCount}}</div></div>
+            <div><div class="small muted">Raw input</div><div class="mono strong">{{rate .S.Raw}} /min</div></div>
+            <div><div class="small muted">End products</div><div class="strong">{{or .S.EndProductNames "—"}}</div></div>
+          </div>
+        </a>
+        {{else}}
+        <p class="card muted">No megafactory yet. Create the first one.</p>
+        {{end}}
+      </div>
+    </section>
+
+    <form class="card side stack" method="post" action="/factories" aria-labelledby="h-new" style="gap: 16px">
+      <div><h2 id="h-new" style="font-size: 18px">New megafactory</h2><p class="small muted">Sides can differ. A side with 0 positions has no lifts.</p></div>
+      {{template "error" .Error}}
+      <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" name="name" value="{{.Form.Name}}" placeholder="e.g. North Hub" required></div>
+      {{template "factory-fields" .Form}}
+      <button class="btn primary" type="submit">Create megafactory</button>
+    </form>
+  </div>
+</main>
+{{end}}

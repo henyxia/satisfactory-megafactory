@@ -1,33 +1,25 @@
 package models
 
-type IO struct {
-	ID          uint
-	FloorID     uint       `json:"floor_id"`
-	Direction   uint       `json:"direction"`
-	Position    uint       `json:"position"`
-	SubPosition uint       `json:"sub_position" min:0 max:3`
-	BuildingID  uint       `json:"-"`
-	Building    IOBuilding `gorm:"foreignKey:ID"`
+import "time"
+
+// Export sends what a port carries out of the building, through the port's
+// wall opening on its I/O level (to storage, a sink, a train…).
+type Export struct {
+	ID        uint
+	FactoryID uint `gorm:"index"`
+	Port      Port `gorm:"embedded;embeddedPrefix:port_"`
+	Note      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
-var ioDirectionAsString = map[uint]string{
-	0: "North",
-	1: "East",
-	2: "South",
-	3: "West",
-}
-
-func (io *IO) DirectionAsString() string {
-	return ioDirectionAsString[io.Direction]
-}
-
-var ioSubPositionAsString = map[uint]string{
-	0: "Lower Right",
-	1: "Higher Right",
-	2: "Lower Left",
-	3: "Higher Left",
-}
-
-func (io *IO) SubPositionAsString() string {
-	return ioSubPositionAsString[io.SubPosition]
+// Wiring says on which I/O level ports reach the wall. Position 0 sets the
+// whole side; a position above 0 overrides that one position (its four
+// slots). Without a rule, a side is wired on the lowest I/O level.
+type Wiring struct {
+	ID        uint
+	FactoryID uint `gorm:"index"`
+	Side      Side `gorm:"size:1"`
+	Position  int
+	LevelID   uint
 }

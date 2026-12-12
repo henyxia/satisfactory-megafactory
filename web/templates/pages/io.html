@@ -1,0 +1,164 @@
+{{define "content"}}
+{{$f := .Factory}}{{$p := .Plan}}{{$l := .L}}{{$lv := .L.Level}}
+<div class="page" id="level-page">
+  <div class="row">
+    <div class="side" style="flex: 1 1 280px; max-width: 340px">{{template "level-list" (dict "Plan" $p "Current" $lv.ID)}}</div>
+    <main class="grow" style="flex-basis: 640px">
+      <form id="level-form" method="post" action="{{.URL}}" hx-post="{{.URL}}" hx-trigger="change" hx-target="#level-page" hx-select="#level-page" hx-swap="outerHTML" class="stack" style="gap: 8px">
+        <div class="page-head" style="align-items: center">
+          <p class="crumb" style="width: 100%"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / Levels / {{levelCode $lv.Number}}</p>
+          <span class="badge big io">{{levelCode $lv.Number}}</span>
+          <div style="flex: 1; min-width: 240px">
+            <label for="f-name" class="sr-only">Level name</label>
+            <input type="text" id="f-name" name="name" value="{{.Form.Name}}" style="font-size: 24px; font-weight: 700; border-color: transparent; padding-left: 4px; background: transparent">
+            <p class="muted small" style="margin: 0 0 0 4px">I/O level · no recipe. Every port wired here runs from its shaft (floor / ceiling) to an opening in the outer wall.</p>
+          </div>
+          <fieldset class="seg" style="padding: 0; margin: 0">
+            <legend class="sr-only">Status</legend>
+            {{range statuses}}<label><input type="radio" name="status" value="{{.}}" {{if eq . $.Form.Status}}checked{{end}}><span class="{{.}}">{{.Label}}</span></label>{{end}}
+          </fieldset>
+        </div>
+        <div class="inline small">
+          <label for="f-number" class="muted">Level number</label>
+          <input type="number" id="f-number" name="number" value="{{.Form.Number}}" class="mono" style="width: 90px">
+          <noscript><button class="btn small" type="submit">Save</button></noscript>
+        </div>
+        {{template "error" .Error}}
+      </form>
+
+      <div class="kpis">
+        <div class="kpi"><div class="small muted">Ports wired here</div><div class="value">{{.Ports}} <small>/ {{$f.PortCount}}</small></div><div class="small muted">{{.In}} in · {{.Out}} out · the rest idle</div></div>
+        <div class="kpi"><div class="small muted">In through the wall</div><div class="value">{{rate .InRate}}<small> /min</small></div><div class="small muted">{{.In}} feeds</div></div>
+        <div class="kpi"><div class="small muted">Out through the wall</div><div class="value">{{.Out}}</div><div class="small muted">exports</div></div>
+        <div class="kpi"><div class="small muted">Other I/O levels</div><div class="value">{{len .Others}}</div><div class="small muted">{{range $i, $o := .Others}}{{if $i}} · {{end}}<a class="link" href="/factories/{{$f.ID}}/levels/{{$o.Level.ID}}">{{$o.Label}}</a>{{else}}<a class="link" href="/factories/{{$f.ID}}/levels/new?kind=io">+ Add one</a>{{end}}</div></div>
+      </div>
+
+      <section class="card io-explain" aria-labelledby="h-how">
+        <div style="flex: 1 1 280px">
+          <h2 id="h-how">How a port reaches the wall</h2>
+          <p class="muted">Slot names are read on the floor / ceiling, from inside. Seen from outside, the wall shows the same ports with left and right swapped. High stays high, low stays low.</p>
+          <table class="table compact" style="max-width: 360px; margin-top: 8px">
+            <thead><tr><th scope="col">Port on the floor (inside)</th><th scope="col">Seen on the wall (outside)</th></tr></thead>
+            <tbody>
+              <tr><td class="mono"><span class="demo hl"></span>HL · higher left</td><td>higher right</td></tr>
+              <tr><td class="mono"><span class="demo hr"></span>HR · higher right</td><td>higher left</td></tr>
+              <tr><td class="mono"><span class="demo ll"></span>LL · lower left</td><td>lower right</td></tr>
+              <tr><td class="mono"><span class="demo lr"></span>LR · lower right</td><td>lower left</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="inline" style="gap: 24px">
+          <figure class="quad floor"><div><span class="hl">HL</span><span class="hr">HR</span><span class="ll">LL</span><span class="lr">LR</span></div><figcaption class="small muted">Floor / ceiling · from inside</figcaption></figure>
+          <span aria-hidden="true" class="muted" style="font-size: 22px">⇄</span>
+          <figure class="quad wall"><div><span class="hr">HR</span><span class="hl">HL</span><span class="lr">LR</span><span class="ll">LL</span></div><figcaption class="small muted">Wall · from outside</figcaption></figure>
+        </div>
+      </section>
+
+      <section class="card flush" aria-labelledby="h-wiring">
+        <div class="card-head" style="padding: 20px 20px 0"><h2 id="h-wiring">Which ports are wired here</h2><span class="small muted">Each port reaches the wall on one I/O level. Set it per side; override one position below.</span></div>
+        <table class="table">
+          <thead><tr><th scope="col">Wall</th><th scope="col">Wired on</th><th scope="col">Ports here</th><th scope="col">In</th><th scope="col">Out</th><th scope="col">Overrides</th></tr></thead>
+          <tbody>
+          {{range .Wiring}}
+          <tr>
+            <th scope="row">{{.Side.Name}}</th>
+            <td>
+              <form method="post" action="/factories/{{$f.ID}}/wiring" class="inline">
+                <input type="hidden" name="side" value="{{.Side}}"><input type="hidden" name="back" value="{{$.Back}}">
+                <label for="w-{{.Side}}" class="sr-only">{{.Side.Name}} wired on</label>
+                <select id="w-{{.Side}}" name="level" onchange="this.form.requestSubmit()">{{range .Options}}<option value="{{.ID}}" {{if .On}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+                <noscript><button class="btn small" type="submit">Set</button></noscript>
+              </form>
+            </td>
+            <td class="mono">{{.Here}}</td><td class="mono">{{.In}}</td><td class="mono">{{.Out}}</td>
+            <td class="muted small">{{or .Overrides "—"}}</td>
+          </tr>
+          {{end}}
+          </tbody>
+        </table>
+      </section>
+
+      {{if .Side}}
+      <section class="card stack" id="wall" aria-labelledby="h-wall">
+        <div class="card-head">
+          <div class="inline"><h2 id="h-wall">{{.Side.Name}} wall · from outside</h2><span class="small muted">{{.Facing}}</span></div>
+          <nav class="inline" aria-label="Wall">{{range .Sides}}<a class="pill" href="{{.URL}}" aria-current="{{.On}}">{{.Label}}</a>{{end}}</nav>
+        </div>
+        <div class="wall-strip bands" style="--slot: 10px">
+          <span class="end mono" title="{{.EndL.Name}} end">{{.EndL}}</span>
+          <div class="band-strip">{{range .Wall}}<div class="bpos"><span class="ruler mono" aria-hidden="true">{{.Label}}</span>{{template "map-pos" .}}</div>{{end}}</div>
+          <span class="end mono" title="{{.EndR.Name}} end">{{.EndR}}</span>
+        </div>
+        <p class="small muted legend-line"><span>Each position: HR HL above, LR LL below, as seen from outside</span><span><span class="slot-key fill"></span> item comes in or goes out</span><span><span class="slot-key idle"></span> opening idle (item stays inside)</span><span><span class="slot-key elsewhere"></span> wired on another I/O level</span></p>
+
+        <div class="io-detail">
+          <div>
+            <div class="code mono">{{.Side}}{{.Pos}}</div>
+            <p class="muted">{{.Side.Name}} · position {{.Pos}}</p>
+            {{if gt (len .PosOpts) 1}}
+            <form method="post" action="/factories/{{$f.ID}}/wiring" class="inline small" style="margin-top: 8px">
+              <input type="hidden" name="side" value="{{.Side}}"><input type="hidden" name="position" value="{{.Pos}}"><input type="hidden" name="back" value="{{.Back}}">
+              <label for="w-pos">Wired on</label>
+              <select id="w-pos" name="level" onchange="this.form.requestSubmit()">{{range .PosOpts}}<option value="{{.ID}}" {{if .On}}selected{{end}}>{{.Label}}</option>{{end}}</select>
+              <noscript><button class="btn small" type="submit">Set</button></noscript>
+            </form>
+            {{end}}
+          </div>
+          <figure class="quad cells floor"><div>{{range .Floor}}{{template "io-cell" .}}{{end}}</div><figcaption class="small muted">Floor · from inside</figcaption></figure>
+          <figure class="quad cells wall"><div>{{range .WallPos}}{{template "io-cell" .}}{{end}}</div><figcaption class="small muted">Wall · from outside</figcaption></figure>
+          <div class="stack" style="flex: 1; min-width: 240px; gap: 8px">
+            {{$s := .Sel}}
+            <strong>Port {{$s.Port}} <span class="muted" style="font-weight: 500">({{$s.Port.Slot.Name}} on the floor)</span></strong>
+            <dl class="facts">
+              <dt>On the wall</dt><dd>{{.SelWall}}</dd>
+              {{if $s.Here}}<dt>Opening</dt><dd class="strong">{{$s.Opening.Label}}</dd>{{end}}
+              {{with $s.P}}{{if .Item}}<dt>Item</dt><dd>{{template "item" .Item}} <span class="mono">{{rate .Supply}} /min</span></dd>{{end}}{{end}}
+            </dl>
+            {{if not $s.Here}}
+            <p class="muted">This position reaches the wall on {{.PosOn.Label}}. Wire it here to use its opening.</p>
+            {{else if eq $s.Opening "in"}}
+            <div class="inline"><a class="btn" href="/factories/{{$f.ID}}/feeds/{{$s.P.FeedSource.Feed.ID}}">Edit feed</a></div>
+            {{else if eq $s.Opening "out"}}
+            <form method="post" action="/factories/{{$f.ID}}/exports/{{$s.P.Export.Export.ID}}/delete" class="inline"><input type="hidden" name="back" value="{{.Back}}"><button class="btn danger" type="submit">Stop exporting</button></form>
+            {{else}}
+            <div class="inline">
+              {{if and $s.P $s.P.HasSource}}
+              <form method="post" action="/factories/{{$f.ID}}/exports"><input type="hidden" name="port" value="{{$s.Port.Key}}"><input type="hidden" name="back" value="{{.Back}}"><button class="btn" type="submit">↑ Send out (export)</button></form>
+              {{else}}
+              <a class="btn" href="/factories/{{$f.ID}}/ports?port={{$s.Port.Key}}">↓ Bring in a feed</a>
+              {{end}}
+            </div>
+            {{end}}
+          </div>
+        </div>
+      </section>
+      {{end}}
+
+      <section class="card flush" aria-labelledby="h-conns">
+        <div class="card-head" style="padding: 20px 20px 0"><h2 id="h-conns">Openings in use · {{len .Conns}}</h2><a class="link" href="/factories/{{$f.ID}}/ports?show=feeds">All feeds →</a></div>
+        {{if .Conns}}
+        <table class="table">
+          <thead><tr><th scope="col">Port (floor)</th><th scope="col">On the wall, from outside</th><th scope="col">Direction</th><th scope="col">Item</th><th scope="col">Rate</th><th scope="col">From / to</th></tr></thead>
+          <tbody>
+          {{range .Conns}}
+          <tr>
+            <td class="mono strong"><a href="{{.Href}}">{{.Port}}</a></td>
+            <td>{{.Wall}}</td>
+            <td><span class="chip dir-{{.Opening}}">{{.Opening.Label}}</span></td>
+            <td>{{with .P.Item}}{{template "item" .}}{{else}}<span class="alert">No source</span>{{end}}</td>
+            <td class="mono">{{rate .P.Supply}} /min</td>
+            <td class="muted">{{if eq .Opening "in"}}{{.P.SourceLabel}} {{end}}{{.Other}}</td>
+          </tr>
+          {{end}}
+          </tbody>
+        </table>
+        {{else}}
+        <p class="empty" style="padding: 0 20px 20px">Nothing comes in or goes out here yet. Add a feed on a port wired here, or export a level output.</p>
+        {{end}}
+      </section>
+    </main>
+  </div>
+</div>
+{{end}}
+
+{{define "io-cell"}}<a class="cell-q{{if .Selected}} on{{end}}{{if not .Here}} elsewhere{{else if eq .Opening "idle"}}{{if and .P .P.Item}} idle{{end}}{{end}}" href="{{.Href}}" {{if and .Here .P .P.Item (ne .Opening "idle")}}style="background: {{.P.Item.Color}}; color: #fff"{{else if and .Here .P .P.Item}}style="border-color: {{.P.Item.Color}}"{{end}} {{if .Selected}}aria-current="true"{{end}}><span class="mono">{{.Port.Slot}}{{if eq .Opening "in"}} ↓{{else if eq .Opening "out"}} ↑{{end}}</span><span class="small">{{if not .Here}}elsewhere{{else if and .P .P.Item}}{{.P.Item.Name}}{{else}}free{{end}}</span></a>{{end}}

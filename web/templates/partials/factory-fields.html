@@ -1,0 +1,35 @@
+{{/* Positions, numbering and belt of a factory: a factoryForm. */}}
+{{define "factory-fields"}}
+{{$f := .}}
+<fieldset class="field" style="border: none; padding: 0; margin: 0">
+  <legend class="small strong muted" style="padding: 0; margin-bottom: 6px">Positions per side</legend>
+  <div class="grid-4">
+    <div class="field"><label for="f-north">North</label><input type="number" id="f-north" name="north" min="0" max="99" value="{{.North}}" class="mono"></div>
+    <div class="field"><label for="f-east">East</label><input type="number" id="f-east" name="east" min="0" max="99" value="{{.East}}" class="mono"></div>
+    <div class="field"><label for="f-south">South</label><input type="number" id="f-south" name="south" min="0" max="99" value="{{.South}}" class="mono"></div>
+    <div class="field"><label for="f-west">West</label><input type="number" id="f-west" name="west" min="0" max="99" value="{{.West}}" class="mono"></div>
+  </div>
+  <p class="small muted" style="margin-top: 8px">4 slots per position (LL, LR, HL, HR).</p>
+</fieldset>
+<fieldset class="field" style="border: none; padding: 0; margin: 0">
+  <legend class="small strong muted" style="padding: 0; margin-bottom: 6px">Position numbering</legend>
+  <div class="grid-2">
+    {{range $s := sides}}
+    {{$n := $f.NumberingOf $s}}
+    <div class="field">
+      <label for="f-num-{{$s}}">{{$s.Name}}: position 1 at</label>
+      <select id="f-num-{{$s}}" name="numbering_{{if eq $s "N"}}n{{else if eq $s "E"}}e{{else if eq $s "S"}}s{{else}}w{{end}}">
+        {{range numberings}}<option value="{{.}}" {{if eq . $n}}selected{{end}}>{{(startCorner $s .).Name}} end → {{(endCorner $s .).Name}}</option>{{end}}
+      </select>
+    </div>
+    {{end}}
+  </div>
+  <p class="small muted" style="margin-top: 8px">Match the numbers you use in game. Default is clockwise, seen from above.</p>
+</fieldset>
+<div class="field">
+  <label for="f-belt">Default belt</label>
+  <select id="f-belt" name="belt">
+    {{range beltTiers}}<option value="{{.Tier}}" {{if eq .Tier $f.Belt}}selected{{end}}>{{beltLabel .Tier}}</option>{{end}}
+  </select>
+</div>
+{{end}}

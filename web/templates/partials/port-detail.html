@@ -1,0 +1,44 @@
+{{/* Detail of the selected port: the overview view. */}}
+{{define "port-detail"}}
+{{$f := .Factory}}{{$p := .Plan}}
+{{if .Selected.IsZero}}
+<p class="muted">Select a slot on the map to see what it carries.</p>
+{{else}}
+<div class="detail-id">
+  <div class="code">{{.Selected}}</div>
+  <p class="muted">{{.Selected.Long}}</p>
+  {{if .Exists}}<p class="small muted">On the wall: seen {{(wallSlot .Selected.Slot).Name}} from outside{{with $p.WiredOn .Selected.Side .Selected.Position}} · <a class="link" href="/factories/{{$f.ID}}/levels/{{.Level.ID}}?side={{$.Selected.Side}}&amp;pos={{$.Selected.Position}}&amp;slot={{$.Selected.Slot}}#wall">{{.Label}}</a>{{end}}{{with $.Detail}}{{if ne .Opening "idle"}} · {{.Opening.Label}}{{end}}{{end}}</p>{{end}}
+  {{with .Detail}}{{if .Item}}<div class="item-pill">{{template "item" .Item}}</div>{{end}}{{end}}
+  {{if not .Exists}}<p class="error" style="margin-top: 10px">This port is outside the factory's positions.</p>{{end}}
+  {{if .Issue}}<p class="error" style="margin-top: 10px">{{.Issue}}</p>{{end}}
+</div>
+{{with .Detail}}
+<dl class="facts">
+  <dt>Source</dt><dd class="strong">{{range $i, $s := .Sources}}{{if $i}}<br>{{end}}{{if $s.Level}}<a href="/factories/{{$f.ID}}/levels/{{$s.Level.Level.ID}}">{{$s.Label}}</a>{{else}}<a href="/factories/{{$f.ID}}/feeds/{{$s.Feed.Feed.ID}}">{{$s.Label}}</a>{{end}}{{else}}<span class="alert">None</span>{{end}}</dd>
+  <dt>Supply</dt><dd class="mono">{{rate .Supply}} /min</dd>
+  <dt>Demand</dt><dd class="mono">{{rate .Demand}} /min</dd>
+  <dt>Balance</dt><dd class="mono strong {{if neg .Balance}}alert{{else}}good{{end}}">{{signed .Balance}} /min</dd>
+</dl>
+<div>
+  <div class="small muted" style="margin-bottom: 4px">Readers</div>
+  {{range .Readers}}
+  <a class="list-row" href="/factories/{{$f.ID}}/levels/{{.Level.Level.ID}}"><span>{{.Level.Label}}</span><span class="mono">{{rate .Flow.Rate}} /min</span></a>
+  {{else}}
+  <p class="empty">None · end product, leaves the building</p>
+  {{end}}
+  <div class="small muted" style="margin: 14px 0 6px">Belt load · {{load (.Load $p.BeltCap)}}% of Mk{{$f.Belt}} ({{rate $p.BeltCap}} /min)</div>
+  <div class="bar thick{{if gt (load (.Load $p.BeltCap)) 100}} over{{end}}"><span style="width: {{bar (.Load $p.BeltCap)}}%"></span></div>
+</div>
+{{else}}
+{{if .Exists}}
+<div class="stack">
+  <p class="muted">Free port. Give it a source:</p>
+  <div class="inline">
+    <a class="btn" href="/factories/{{$f.ID}}/ports?port={{.Selected.Key}}">Add a feed (miners) here</a>
+    <a class="btn" href="/factories/{{$f.ID}}/levels/new">Use as a level output</a>
+  </div>
+</div>
+{{end}}
+{{end}}
+{{end}}
+{{end}}

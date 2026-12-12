@@ -1,0 +1,69 @@
+{{define "content"}}
+{{$f := .Factory}}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="crumb"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / {{.Side.Name}} side</p>
+      <h1>{{.Side.Name}} side</h1>
+      <p class="muted">{{$f.Positions .Side}} positions · {{.Note}} · <span class="mono" style="color: var(--ink)">{{.Used}}</span> / {{.Total}} slots used</p>
+    </div>
+    <nav class="inline" aria-label="Side">
+      {{range .Sides}}<a class="pill" href="{{.URL}}" aria-current="{{.On}}">{{.Label}}</a>{{end}}
+    </nav>
+  </div>
+
+  <section class="card" aria-labelledby="h-whole">
+    <div class="card-head">
+      <div class="inline"><h2 id="h-whole">Whole side</h2>
+        <nav class="seg-links" aria-label="View"><a href="{{.NumURL}}" {{if not .Outside}}aria-current="true"{{end}}>1 → {{$f.Positions .Side}}</a><a href="{{.OutURL}}" {{if .Outside}}aria-current="true"{{end}}>Outside view</a></nav>
+      </div>
+      <span class="small muted">Pick a block of positions</span>
+    </div>
+    <div class="band-strip-wrap">
+    <span class="end mono" title="{{.EndL.Name}} end">{{.EndL}}</span>
+    <div class="blocks" style="flex: 1">
+      {{range .Blocks}}
+      <a class="block{{if .On}} on{{end}}" href="{{.URL}}" aria-current="{{.On}}" aria-label="Positions {{.Label}}">
+        <span class="block-strip">{{range .Positions}}{{template "map-pos" .}}{{end}}</span>
+        <span class="mono small muted">{{.Label}}</span>
+      </a>
+      {{end}}
+    </div>
+    <span class="end mono" title="{{.EndR.Name}} end">{{.EndR}}</span>
+    </div>
+  </section>
+
+  <div class="inline">
+    {{range .Filters}}<a class="pill" href="{{.URL}}" aria-current="{{.On}}">{{.Label}}</a>{{end}}
+    <span style="flex: 1"></span>
+    <span class="small muted">{{.View}}</span>
+  </div>
+
+  <section class="card flush" aria-label="Positions">
+    <table class="table side-table">
+      <thead><tr><th scope="col" style="width: 7%">Pos</th>{{range .Heads}}<th scope="col" style="width: 23.25%">{{.}}</th>{{end}}</tr></thead>
+      <tbody>
+      {{range .Rows}}
+      <tr>
+        <th scope="row">{{$.Side}}{{.Position}}</th>
+        {{range .Cells}}
+        <td class="{{if .Issue}}flagged{{end}}{{if .Dim}} dim{{end}}">
+          {{if .P}}
+          <a class="cell" href="/factories/{{$f.ID}}?port={{.Port.Key}}">
+            {{with .P.Item}}<span class="cell-item"><span class="swatch" style="background: {{.Color}}" aria-hidden="true"></span>{{.Name}}</span>{{else}}<span class="cell-item alert">No source</span>{{end}}
+            <span class="small muted cell-flow">{{if .P.HasSource}}<span class="mono" style="color: var(--ink)">{{rate .P.Supply}} /min</span> · {{end}}{{.Flow}}</span>
+            {{if .Issue}}<span class="small alert" style="display: block">{{.Issue}}</span>{{end}}
+          </a>
+          {{else}}
+          <span class="cell-free"><span>Free</span><a class="link" href="/factories/{{$f.ID}}/ports?port={{.Port.Key}}">+ feed</a></span>
+          {{end}}
+        </td>
+        {{end}}
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </section>
+  <p class="small muted">Each cell: item, rate, source → readers. Click one to open it on the overview.</p>
+</main>
+{{end}}

@@ -1,0 +1,24 @@
+{{define "content"}}
+{{$c := .Cat}}
+<main class="page">
+  <div><h1>Recipes</h1><p class="muted">Rates per machine at 100% clock. Miners are set up as feeds, on the ports page.</p></div>
+  {{range .Buildings}}
+  <details class="card group" open>
+    <summary>{{.Building.Name}} <span class="muted small">· {{len .Recipes}} recipes</span></summary>
+    <table class="table" style="margin-top: 8px">
+      <thead><tr><th scope="col" style="width: 28%">Recipe</th><th scope="col" style="width: 36%">Inputs /min</th><th scope="col" style="width: 26%">Outputs /min</th><th scope="col" style="width: 10%">Cycle</th></tr></thead>
+      <tbody>
+      {{range $r := .Recipes}}
+      <tr>
+        <td class="strong">{{$r.Name}}</td>
+        <td>{{range $i, $in := $r.Input}}{{if $i}} + {{end}}<span class="mono">{{rate ($r.PerMinute $in.Qt)}}</span> {{$in.Item.Name}}{{else}}<span class="muted">—</span>{{end}}</td>
+        <td>{{range $i, $o := $r.Output}}{{if $i}} + {{end}}<span class="mono">{{rate ($r.PerMinute $o.Qt)}}</span> {{$o.Item.Name}}{{end}}</td>
+        <td class="num">{{rate $r.CycleSeconds}} s</td>
+      </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </details>
+  {{end}}
+</main>
+{{end}}

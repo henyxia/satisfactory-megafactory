@@ -27,3 +27,9 @@ tasks:
     desc: Build the megafactory binary
     cmds:
       - go build -o {{.BIN}} main.go
+
+  test:
+    desc: Vet and run the tests
+    cmds:
+      - go vet ./...
+      - go test ./...

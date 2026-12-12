@@ -1,0 +1,38 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Megafactory</title>
+<link rel="icon" type="image/png" href="/assets/img/favicon.png">
+<link rel="stylesheet" href="/assets/css/app.css">
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"404","swap":true},{"code":"[45]..","swap":false,"error":true}]}'>
+<script src="/assets/js/htmx.min.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</head>
+<body hx-boost="true">
+<header class="topbar">
+  <a class="brand" href="/">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59F00" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>
+    Megafactory
+  </a>
+  {{if .Factory}}
+  <nav class="nav" aria-label="{{.Factory.Name}}">
+    <a href="/factories/{{.Factory.ID}}" {{if eq .Nav "overview"}}aria-current="page"{{end}}>Overview</a>
+    <a href="/factories/{{.Factory.ID}}/levels" {{if eq .Nav "levels"}}aria-current="page"{{end}}>Levels</a>
+    <a href="/factories/{{.Factory.ID}}/ports" {{if eq .Nav "ports"}}aria-current="page"{{end}}>Ports &amp; feeds</a>
+    <a href="/factories/{{.Factory.ID}}/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>Settings</a>
+  </nav>
+  <span class="meta">{{.Factory.Name}} · {{.Factory.PortCount}} ports · Belt Mk{{.Factory.Belt}}</span>
+  {{else}}
+  <nav class="nav" aria-label="Main">
+    <a href="/" {{if eq .Nav "factories"}}aria-current="page"{{end}}>Megafactories</a>
+    <a href="/items" {{if eq .Nav "items"}}aria-current="page"{{end}}>Items</a>
+    <a href="/recipes" {{if eq .Nav "recipes"}}aria-current="page"{{end}}>Recipes</a>
+  </nav>
+  {{end}}
+</header>
+{{template "content" .}}
+<dialog id="dialog" class="dialog" aria-label="Choose a port"><div id="dialog-body"></div></dialog>
+</body>
+</html>{{end}}

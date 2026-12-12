@@ -1,0 +1,96 @@
+{{define "content"}}
+{{$f := .Factory}}{{$p := .Plan}}
+<main class="page">
+  <div class="page-head">
+    <div>
+      <p class="crumb"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / Ports &amp; feeds</p>
+      <h1>Ports &amp; feeds</h1>
+      <p class="muted">Every lift slot in use, its one source and who reads it. {{.CountAll}} of {{$f.PortCount}} in use.</p>
+    </div>
+    <nav class="inline" aria-label="Filter">
+      <a class="pill" href="/factories/{{$f.ID}}/ports" aria-current="{{eq .Show ""}}">In use · {{.CountAll}}</a>
+      <a class="pill" href="/factories/{{$f.ID}}/ports?show=feeds" aria-current="{{eq .Show "feeds"}}">Feeds · {{.CountFeeds}}</a>
+      <a class="pill{{if .CountIssue}} warn{{end}}" href="/factories/{{$f.ID}}/ports?show=issues" aria-current="{{eq .Show "issues"}}">Issues · {{.CountIssue}}</a>
+      <span class="pill" style="border-style: dashed">Free · {{.CountFree}}</span>
+    </nav>
+  </div>
+
+  <div class="row">
+    <section class="card flush grow" aria-label="Ports">
+      <table class="table wide">
+        <thead><tr><th scope="col" style="width: 9%">Port</th><th scope="col" style="width: 19%">Item</th><th scope="col" style="width: 25%">Source</th><th scope="col" style="width: 9%">Supply</th><th scope="col" style="width: 15%">Readers</th><th scope="col" style="width: 10%">Balance</th><th scope="col" style="width: 13%">Belt load</th></tr></thead>
+        <tbody>
+        {{range .Rows}}
+        <tr {{if .Issue}}class="flag"{{end}}>
+          <th scope="row"><a href="/factories/{{$f.ID}}?port={{.P.Port.Key}}">{{.P.Port}}</a></th>
+          <td>{{with .P.Item}}{{template "item" .}}{{else}}<span class="muted">—</span>{{end}}</td>
+          <td>
+            {{range $i, $s := .P.Sources}}{{if $i}}<br>{{end}}{{if $s.Feed}}<a href="/factories/{{$f.ID}}/feeds/{{$s.Feed.Feed.ID}}"><span class="tag">FEED</span>{{$s.Feed.Feed.Miners}}× Miner Mk{{$s.Feed.Tier}} · {{$s.Feed.Purity}} · {{percent $s.Feed.Feed.Clock}}</a>{{else}}<a href="/factories/{{$f.ID}}/levels/{{$s.Level.Level.ID}}">{{$s.Level.Label}}</a>{{end}}{{else}}<span class="alert">No source</span> <a class="link" href="/factories/{{$f.ID}}/ports?port={{.P.Port.Key}}">Add feed</a>{{end}}
+          </td>
+          <td class="num">{{rate .P.Supply}}</td>
+          <td>{{range $i, $r := .P.Readers}}{{if $i}}, {{end}}<a href="/factories/{{$f.ID}}/levels/{{$r.Level.Level.ID}}">{{levelCode $r.Level.Level.Number}}</a>{{else}}<span class="muted">End product</span>{{end}}{{if .P.Readers}} · {{rate .P.Demand}}{{end}}</td>
+          <td class="num {{if neg .P.Balance}}alert{{else if .P.IsEndProduct}}muted{{else}}good{{end}}">{{signed .P.Balance}}</td>
+          <td><div class="bar{{if gt (load .Load) 100}} over{{end}}" title="{{load .Load}}%"><span style="width: {{bar .Load}}%"></span></div></td>
+        </tr>
+        {{else}}
+        <tr><td colspan="7" class="muted">Nothing here yet.</td></tr>
+        {{end}}
+        </tbody>
+      </table>
+    </section>
+
+    {{$ff := .Form}}
+    <form class="card side stack" method="post" action="{{$ff.Action}}" hx-get="{{$ff.Preview}}" hx-trigger="change" hx-target="#feed-rate" hx-swap="innerHTML" hx-push-url="false" aria-labelledby="h-feed" style="gap: 14px; flex-basis: 340px; max-width: 420px">
+      <div>
+        <h2 id="h-feed">{{if $ff.ID}}Edit feed · {{$ff.Port}}{{else}}New feed{{end}}</h2>
+        <p class="small muted">A feed brings raw resources from miners outside into one port.</p>
+      </div>
+      {{template "error" .Error}}
+      <div class="field">
+        <label for="f-port">Port</label>
+        <select id="f-port" name="port" required>
+          <option value="" disabled {{if not $ff.Port}}selected{{end}}>Choose a free port</option>
+          {{range .FreePorts}}<option value="{{.Key}}" {{if eq .Key $ff.Port}}selected{{end}}>{{.}} · {{.Long}}</option>{{end}}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-item">Resource</label>
+        <select id="f-item" name="item">{{range .Ores}}<option value="{{.ID}}" {{if eq .ID $ff.Item}}selected{{end}}>{{.Name}}</option>{{end}}</select>
+      </div>
+      <fieldset class="field" style="border: none; padding: 0; margin: 0">
+        <legend class="small strong muted" style="padding: 0; margin-bottom: 6px">Miner</legend>
+        <div class="seg full">{{range $t := (dict "1" 1 "2" 2 "3" 3)}}<label><input type="radio" name="tier" value="{{$t}}" {{if eq $t $ff.Tier}}checked{{end}}><span>Mk{{$t}}</span></label>{{end}}</div>
+      </fieldset>
+      <fieldset class="field" style="border: none; padding: 0; margin: 0">
+        <legend class="small strong muted" style="padding: 0; margin-bottom: 6px">Node purity</legend>
+        <div class="seg full">{{range purities}}<label><input type="radio" name="purity" value="{{.}}" {{if eq . $ff.Purity}}checked{{end}}><span>{{.Label}}</span></label>{{end}}</div>
+      </fieldset>
+      <div class="grid-2">
+        <div class="field"><span class="label" id="l-miners">Miners</span>
+          <div class="stepper"><button type="button" data-step="-1" aria-label="One miner less">−</button><input type="number" id="f-miners" name="miners" min="1" max="99" value="{{$ff.Miners}}" aria-labelledby="l-miners"><button type="button" data-step="1" aria-label="One miner more">+</button></div>
+        </div>
+        <div class="field"><label for="f-clock">Clock</label><div class="suffix"><input type="number" id="f-clock" name="clock" min="1" max="250" step="any" value="{{$ff.Clock}}"><span class="muted">%</span></div></div>
+      </div>
+      <div class="field"><label for="f-note">Note</label><input type="text" id="f-note" name="note" value="{{$ff.Note}}" placeholder="e.g. Iron site A, north of the lake"></div>
+      <div id="feed-rate" aria-live="polite">{{template "feed-rate" $ff}}</div>
+      <div class="inline">
+        <button class="btn primary" type="submit" style="flex: 1">{{if $ff.ID}}Save feed{{else}}Add feed{{end}}</button>
+        {{if $ff.ID}}<a class="btn" href="/factories/{{$f.ID}}/ports">New feed</a>{{end}}
+      </div>
+    </form>
+  </div>
+  {{if .Form.ID}}
+  <form method="post" action="/factories/{{$f.ID}}/feeds/{{.Form.ID}}/delete" hx-confirm="Remove the feed on {{.Form.Port}}?" style="align-self: flex-end">
+    <button class="btn danger" type="submit">Remove feed on {{.Form.Port}}</button>
+  </form>
+  {{end}}
+</main>
+{{end}}
+
+{{define "feed-rate"}}
+<div style="background: var(--ground); border-radius: 8px; padding: 14px">
+  <div class="small muted">Feed rate</div>
+  <div class="mono" style="font-size: 24px; font-weight: 600">{{rate .Rate}} /min</div>
+  {{if .Message}}<div class="small {{if eq .Tone "bad"}}alert{{else}}good{{end}}">{{.Message}}</div>{{end}}
+</div>
+{{end}}

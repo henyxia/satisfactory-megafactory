@@ -1,0 +1,21 @@
+{{define "content"}}
+{{$f := .Factory}}
+<main class="page" style="max-width: 760px">
+  <div>
+    <p class="crumb"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / Settings</p>
+    <h1>Settings</h1>
+  </div>
+  <form class="card stack" method="post" action="/factories/{{$f.ID}}/settings" style="gap: 16px">
+    {{template "error" .Error}}
+    <div class="field"><label for="f-name">Name</label><input type="text" id="f-name" name="name" value="{{.Form.Name}}" required></div>
+    {{template "factory-fields" .Form}}
+    <p class="small muted">Removing positions does not delete what uses them: those ports show up as issues.</p>
+    <div class="inline"><button class="btn primary" type="submit">Save</button><a class="btn" href="/factories/{{$f.ID}}">Cancel</a></div>
+  </form>
+  <form class="card warn stack" method="post" action="/factories/{{$f.ID}}/delete" hx-confirm="Delete {{$f.Name}} and all its levels and feeds?">
+    <h2>Delete this megafactory</h2>
+    <p>Removes {{len $f.Levels}} levels and {{len $f.Feeds}} feeds. This cannot be undone.</p>
+    <div><button class="btn danger" type="submit">Delete {{$f.Name}}</button></div>
+  </form>
+</main>
+{{end}}

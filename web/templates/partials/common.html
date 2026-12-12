@@ -1,0 +1,80 @@
+{{/* Status chip of a level. */}}
+{{define "status-chip"}}<span class="chip {{.}}">{{.Label}}</span>{{end}}
+
+{{/* An item with its color swatch: dict "Item" item. */}}
+{{define "item"}}<span class="item"><span class="swatch" style="background: {{.Color}}" aria-hidden="true"></span>{{.Name}}</span>{{end}}
+
+{{define "error"}}{{if .}}<p class="error" role="alert">{{.}}</p>{{end}}{{end}}
+
+{{/* Issue list: a slice of planner.Issue, with the factory id. */}}
+{{define "issues"}}
+{{$fid := .FID}}{{$q := .Q}}
+{{range .Issues}}
+<a class="issue" href="{{if not .Port.IsZero}}/factories/{{$fid}}?port={{.Port.Key}}&amp;hl=issues{{if $q.Layout}}&amp;layout={{$q.Layout}}{{end}}#port-section{{else if .Level}}/factories/{{$fid}}/levels/{{.Level.Level.ID}}{{end}}">
+  <span class="where">{{.Where}}</span>
+  <span><strong>{{.Title}}</strong><br><span class="muted">{{.Detail}}</span></span>
+</a>
+{{else}}
+<p class="empty">Nothing to fix.</p>
+{{end}}
+{{end}}
+
+{{/* The level list of the sidebar: dict "Plan" plan "Current" level id.
+   Past 8 levels it gets a filter; past 12 it turns compact. */}}
+{{define "level-list"}}
+{{$fid := .Plan.Factory.ID}}{{$cur := .Current}}{{$n := len .Plan.Levels}}
+<aside class="card levels{{if gt $n 12}} compact{{end}}" aria-label="Levels" data-levels>
+  <div class="levels-head">
+    <h2>Levels{{if $n}} <span class="muted" style="font-weight: 500">· {{$n}}</span>{{end}}</h2>
+    <a class="link" href="/factories/{{$fid}}/levels/new">+ Add level</a>
+  </div>
+  {{if gt $n 8}}
+  <div class="levels-filter">
+    <label for="level-filter" class="sr-only">Filter levels</label>
+    <input type="text" id="level-filter" data-level-filter placeholder="Filter: name, item, L12…" autocomplete="off">
+    <div class="inline small" role="group" aria-label="Show">
+      <button type="button" class="mini on" data-level-status="">All</button>
+      <button type="button" class="mini warn" data-level-status="issues">Issues</button>
+      <button type="button" class="mini" data-level-status="planned">Planned</button>
+      <button type="button" class="mini" data-level-status="building">Building</button>
+    </div>
+  </div>
+  {{else}}
+  <p class="hint small muted">Top floor first. One recipe per level; I/O levels link ports to the wall.</p>
+  {{end}}
+  <div class="levels-scroll">
+  {{range .Plan.Levels}}
+  <a class="level-link" href="/factories/{{$fid}}/levels/{{.Level.ID}}" {{if eq .Level.ID $cur}}aria-current="page"{{end}} data-status="{{.Level.Status}}" data-issues="{{len .Issues}}" data-search="{{levelCode .Level.Number}} {{.Level.Name}}{{if .IsIO}} I/O{{end}}{{range .Outputs}} {{.Item.Name}}{{end}}{{range .Inputs}} {{.Item.Name}}{{end}}">
+    <span class="badge{{if .IsIO}} io{{end}}">{{levelCode .Level.Number}}</span>
+    <span class="what">
+      <span class="name">{{range $i, $o := .Outputs}}{{if not $i}}<span class="swatch" style="background: {{$o.Item.Color}}" aria-hidden="true"></span>{{end}}{{end}}{{.Level.Name}}</span>
+      <span class="small muted sub">{{if .IsIO}}I/O level · wall openings{{else}}{{.Level.Machines}}× {{if .Recipe}}{{.Recipe.ProducedIn.Name}}{{else}}unknown recipe{{end}}{{end}}</span>
+    </span>
+    {{if .Issues}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B23C0C" stroke-width="2" role="img" aria-label="{{len .Issues}} issues"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5M12 18v.5"></path></svg>{{end}}
+    {{template "status-chip" .Level.Status}}
+  </a>
+  {{else}}
+  <p class="empty" style="padding: 12px 16px">No level yet.</p>
+  {{end}}
+  <p class="empty small" data-level-none hidden style="padding: 12px 16px">No level matches.</p>
+  </div>
+</aside>
+{{end}}
+
+{{/* A port map: dict "Map" portMap "Center" text. */}}
+{{define "port-map"}}
+{{$m := .Map}}
+<div class="map" style="--slot: {{$m.Slot}}px; --gap: {{$m.Gap}}px" role="group" aria-label="Port map, north up" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true">
+  <span class="corner" aria-hidden="true">NW</span>
+  <div class="strip">{{range $m.North}}{{template "map-pos" .}}{{end}}</div>
+  <span class="corner" aria-hidden="true">NE</span>
+  <div class="strip v">{{range $m.West}}{{template "map-pos" .}}{{end}}</div>
+  <div class="map-center{{if .Fill}} fill{{end}}">{{.Center}}</div>
+  <div class="strip v">{{range $m.East}}{{template "map-pos" .}}{{end}}</div>
+  <span class="corner" aria-hidden="true">SW</span>
+  <div class="strip">{{range $m.South}}{{template "map-pos" .}}{{end}}</div>
+  <span class="corner" aria-hidden="true">SE</span>
+</div>
+{{end}}
+
+{{define "map-pos"}}<div class="pos">{{range .Slots}}{{if .Href}}<a class="slot{{if .Dashed}} dashed{{end}}{{if .Dim}} dim{{end}}{{with .Class}} {{.}}{{end}}" href="{{.Href}}" hx-get="{{.Href}}" title="{{.Title}}" {{if .Selected}}aria-current="true"{{end}} style="background: {{.Fill}}; border-color: {{.Border}}"></a>{{else}}<span class="slot{{if .Dashed}} dashed{{end}}{{with .Class}} {{.}}{{end}}" title="{{.Title}}" style="background: {{.Fill}}; border-color: {{.Border}}"></span>{{end}}{{end}}</div>{{end}}

@@ -1,0 +1,77 @@
+{{define "content"}}
+<div class="picker picker-page" id="picker">
+  <div class="picker-head">
+    <div class="inline" style="justify-content: space-between; align-items: flex-start">
+      <div>
+        <p class="small muted">{{.L.Label}} · {{if .IsInput}}input{{else}}output{{end}}</p>
+        <h2 style="font-size: 20px; margin-top: 4px">{{template "item" .Flow.Item}} <span style="font-weight: 600">— choose a port</span></h2>
+        <p class="muted" style="margin-top: 6px">{{if .IsInput}}Needs{{else}}Makes{{end}} <strong class="mono" style="color: var(--ink)">{{rate .Flow.Rate}} {{.Flow.Item.Unit}}</strong>{{with .Flow.Port}} · now on <strong class="mono" style="color: var(--ink)">{{.Port}}</strong>{{end}}</p>
+      </div>
+      <a class="btn" href="{{.LevelURL}}" data-close aria-label="Close" style="width: 44px; height: 44px; padding: 0">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"></path></svg>
+      </a>
+    </div>
+    <div class="inline" role="tablist" style="margin-top: 16px">
+      {{range .Tabs}}<a class="pill" role="tab" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#picker" hx-select="#picker" hx-swap="outerHTML" hx-push-url="false" aria-current="{{.On}}" aria-selected="{{.On}}">{{.Label}}</a>{{end}}
+    </div>
+  </div>
+
+  <div class="picker-body">
+    {{template "error" .Error}}
+    {{if eq .Tab "carries"}}
+      <p class="small muted">Ports that already carry {{.Flow.Item.Name}}. Best fit first.</p>
+      {{range .Candidates}}
+      <form method="post" action="{{$.URL}}">
+        <button class="candidate{{if eq .Port $.Flow.Port}} current{{end}}" type="submit" name="port" value="{{.Port.Port.Key}}">
+          <span class="code">{{.Port.Port}}</span>
+          <span style="flex: 1">
+            <span class="strong" style="display: block">From {{.Port.SourceLabel}}</span>
+            <span class="small muted" style="display: block">{{.Port.Port.Long}}</span>
+            <span class="small muted" style="display: block; margin-top: 6px">{{rate .Port.Supply}} supplied · {{rate .Port.Demand}} read · {{signed .Left}} left after this level</span>
+          </span>
+          {{if eq .Port $.Flow.Port}}<span class="chip">Current</span>{{else if .Fits}}<span class="chip ok">Fits</span>{{else}}<span class="chip warn">Too little</span>{{end}}
+        </button>
+      </form>
+      {{end}}
+      <p class="card muted" style="border-style: dashed"><strong style="color: var(--ink)">Not enough?</strong> Raise the machine count of the level that makes {{.Flow.Item.Name}}, or add a level writing it to a free port.</p>
+    {{else if eq .Tab "waiting"}}
+      <p class="small muted">Ports that levels already read {{.Flow.Item.Name}} from, with no source yet.</p>
+      {{range .Waiting}}
+      <form method="post" action="{{$.URL}}">
+        <button class="candidate" type="submit" name="port" value="{{.Port.Key}}">
+          <span class="code">{{.Port}}</span>
+          <span style="flex: 1"><span class="strong" style="display: block">{{range $i, $r := .Readers}}{{if $i}}, {{end}}{{$r.Level.Label}}{{end}}</span><span class="small muted">wait for {{rate .Demand}} {{$.Flow.Item.Unit}}</span></span>
+          <span class="chip ok">Connect</span>
+        </button>
+      </form>
+      {{end}}
+    {{else}}
+      <p class="small muted">{{if .IsInput}}A free port has no source yet: this input stays short until a level or a feed writes to it.{{else}}Free ports: nothing writes to them yet.{{end}}</p>
+      <div class="inline" role="tablist" aria-label="Side">
+        {{range .Sides}}<a class="pill" role="tab" href="{{.URL}}" hx-get="{{.URL}}" hx-target="#picker" hx-select="#picker" hx-swap="outerHTML" hx-push-url="false" aria-current="{{.On}}" aria-selected="{{.On}}">{{.Label}}</a>{{end}}
+        <span class="small muted">{{.Numbering}}</span>
+      </div>
+      <form method="post" action="{{.URL}}" class="positions">
+        <input type="hidden" name="tab" value="free"><input type="hidden" name="side" value="{{.Side}}">
+        {{range .Positions}}
+        <div class="position">
+          <div class="mono small muted">{{$.Side}}{{.Number}}</div>
+          <div class="slots">
+            {{range .Slots}}<button class="pick{{if eq .State "current"}} current{{end}}{{if .Wanted}} wanted{{end}}" type="submit" name="port" value="{{.Port.Key}}" title="{{.Title}}" aria-label="{{.Title}}" {{if eq .State "used"}}disabled{{end}}>{{.Port.Slot}}</button>{{end}}
+          </div>
+        </div>
+        {{end}}
+      </form>
+      {{if not .IsInput}}<p class="small muted">Dashed blue: a level already reads {{.Flow.Item.Name}} there.</p>{{end}}
+    {{end}}
+  </div>
+
+  <div class="picker-foot">
+    {{if .Flow.Port}}
+    <form method="post" action="{{.URL}}"><input type="hidden" name="port" value=""><button class="btn danger" type="submit">Unassign</button></form>
+    {{end}}
+    <span style="flex: 1"></span>
+    <a class="btn" href="{{.LevelURL}}" data-close>Cancel</a>
+  </div>
+</div>
+{{end}}

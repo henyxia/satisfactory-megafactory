@@ -1,0 +1,10 @@
+{{define "content"}}
+<main class="page">
+  <div><h1>Items</h1><p class="muted">{{len .Items}} items from the game data. The color is the one used on port maps.</p></div>
+  <div class="item-grid">
+    {{range .Items}}
+    <div class="item-cell"><img src="{{.URLImage}}" alt="" loading="lazy"><div><div class="strong">{{.Name}}</div><div class="small muted inline"><span class="swatch" style="background: {{.Color}}"></span>{{.Type}}</div></div></div>
+    {{end}}
+  </div>
+</main>
+{{end}}

@@ -57,18 +57,39 @@ Or having an overall view of all Conveyor Lifts to be able to determine the best
 
 ![Tool production line example](doc/img/tool-floor-view.png)
 
+### How the tool models it
+
+- **Megafactory**: a name, a number of positions on each side (north, east, south, west), how each side is numbered, and a default belt tier.
+- **Port**: one belt slot on the outside of the building: a side, a position and a slot (`LL` lower left, `LR` lower right, `HL` higher left, `HR` higher right), written like `N1·LL`.
+  A conveyor lift runs through every level, so ports are shared by the whole building.
+  Slot names are read on the floor / ceiling from inside: `HL HR` above, `LL LR` below.
+- **Production level**: runs one recipe on a number of machines (plus a clock speed).
+  Its inputs and outputs come from the recipe; each one is bound to a port.
+  Example: level 2 reads Iron Ingot from `N1·LL` and writes Iron Plate to `E2·HR`.
+- **I/O level** (usually one or two): runs no recipe. Every port wired on it runs from its shaft to an opening in the outer wall.
+  Each port is wired on exactly one I/O level: by side (by default the lowest I/O level), with overrides per position.
+  Seen from outside, the wall mirrors left and right: `HR HL` above, `LR LL` below (`HL` is seen higher right, `LL` lower right…).
+- **Feed**: raw resources from miners outside (tier, node purity, count, clock) written to a port; they come in through its wall opening.
+- **Export**: a port whose items leave the building through its wall opening.
+- A port has exactly one source (a level output or a feed) and any number of readers.
+
+From this the tool computes the rate of every flow, the supply, demand and belt load of every port, and lists the issues:
+short supply, inputs or outputs without a port, a port read but never written, the wrong item on a port, two sources on one port, belts over capacity, ports removed from the factory, a wall opening used both ways, and feeds or exports without an I/O level.
+
+The overview draws the ports as a square top view for small factories, and as one band per side once a side has more than 16 positions (a toggle switches between both).
+Bands read 1 → n from left to right, or each band switches to the outside view: positions in the order seen standing in front of that wall, slots mirrored.
+Compass letters at both ends of a band tell which corner is which.
+Ports can be highlighted by item, by issue or when free, and each side opens in a detailed side view.
+
 ### To Do
 
-As stated at the beginning of the document, the tool is not yet ready to be used.
-There are still many work remaining to be as useful as the Google Sheet.
-The list being:
-
-- [x] CRUD on floors
-- [x] CRUD on IOs
-- [ ] CRUD on production line
 - [x] Allow multiple Megafactory
-- [ ] Compute input and output speed per floor
-- [ ] Render floor plan with lift usage
+- [x] CRUD on levels, ports and feeds
+- [x] Compute input and output speed per level and per port
+- [x] Render floor plan with lift usage
+- [ ] Pipes for fluids (fluids are planned like items, without capacity check)
+- [ ] Propagate a short input to the levels downstream
+- [ ] Belt tier per port
 
 ## Development
 
@@ -78,4 +99,18 @@ Tooling (Go, [Task](https://taskfile.dev) and [Air](https://github.com/air-verse
 mise install   # install pinned tools
 task dev       # live-reload dev server, open http://localhost:8081
 task build     # build ./tmp/megafactory
+task test      # vet and run the tests
 ```
+
+The server listens on `$PORT` (default 8080) and stores its data in `megafactory.db`, or in the file named by `$MEGAFACTORY_DB`.
+Opening a database from the old floor / IO model drops those tables: there is no migration.
+
+Code layout:
+
+- `internal/models`: database models and the port, side and numbering types
+- `internal/planner`: computes flows, balances and issues (pure, unit tested)
+- `internal/catalog`: game data (items, recipes) cached in memory
+- `internal/store`: opening, migrating and loading the database
+- `internal/seed`: the static game data
+- `internal/web`: pages and forms (Go templates, enhanced with htmx)
+- `web/templates`, `web/assets`: templates, CSS, JS and item images

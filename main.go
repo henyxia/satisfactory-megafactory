@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"io/fs"
 	"os"
 
 	"github.com/rs/zerolog"
@@ -11,17 +12,27 @@ import (
 )
 
 //go:embed web
-var webFS embed.FS
+var embedded embed.FS
 
 func main() {
-	// setup logger
 	logger := log.Output(zerolog.ConsoleWriter{Out: os.Stderr}).With().Logger()
 	logger.Info().Msg("Satisfactory Megafactory starting")
 
-	srv, err := server.New(&logger, &webFS)
+	webFS, err := fs.Sub(embedded, "web")
+	if err != nil {
+		logger.Fatal().Err(err).Msg("unable to read embedded files")
+	}
+
+	dsn := os.Getenv("MEGAFACTORY_DB")
+	if dsn == "" {
+		dsn = "megafactory.db"
+	}
+
+	srv, err := server.New(&logger, webFS, dsn)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("unable to create server")
 	}
-
-	srv.Run()
+	if err := srv.Run(); err != nil {
+		logger.Fatal().Err(err).Msg("server stopped")
+	}
 }

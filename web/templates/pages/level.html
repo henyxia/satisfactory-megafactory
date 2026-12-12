@@ -1,0 +1,117 @@
+{{define "content"}}
+{{$f := .Factory}}{{$l := .L}}{{$lv := .L.Level}}
+<div class="page" id="level-page">
+  <div class="row">
+    <div class="side" style="flex: 1 1 280px; max-width: 340px">{{template "level-list" (dict "Plan" .Plan "Current" $lv.ID)}}</div>
+    <main class="grow" style="flex-basis: 640px">
+      <form id="level-form" method="post" action="{{.URL}}" hx-post="{{.URL}}" hx-trigger="change" hx-target="#level-page" hx-select="#level-page" hx-swap="outerHTML" class="stack" style="gap: 24px">
+        <div class="page-head" style="align-items: center">
+          <p class="crumb" style="width: 100%"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / Levels / {{levelCode $lv.Number}}</p>
+          <span class="badge big">{{levelCode $lv.Number}}</span>
+          <div style="flex: 1; min-width: 240px">
+            <label for="f-name" class="sr-only">Level name</label>
+            <input type="text" id="f-name" name="name" value="{{.Form.Name}}" style="font-size: 24px; font-weight: 700; border-color: transparent; padding-left: 4px; background: transparent">
+          </div>
+          <fieldset class="seg" style="padding: 0; margin: 0">
+            <legend class="sr-only">Status</legend>
+            {{range statuses}}<label><input type="radio" name="status" value="{{.}}" {{if eq . $.Form.Status}}checked{{end}}><span class="{{.}}">{{.Label}}</span></label>{{end}}
+          </fieldset>
+        </div>
+        {{template "error" .Error}}
+
+        <section class="card" aria-labelledby="h-recipe">
+          <h2 id="h-recipe" style="margin-bottom: 16px">Recipe</h2>
+          <div class="grid-3">
+            <div class="field"><label for="f-recipe">Recipe</label>{{template "recipe-select" (dict "Buildings" .Buildings "Selected" .Form.Recipe)}}</div>
+            <div class="field"><span class="label" id="l-machines">Machines</span>
+              <div class="stepper"><button type="button" data-step="-1" aria-label="One machine less">−</button><input type="number" id="f-machines" name="machines" min="1" max="9999" value="{{.Form.Machines}}" aria-labelledby="l-machines"><button type="button" data-step="1" aria-label="One machine more">+</button></div>
+            </div>
+            <div class="field"><label for="f-clock">Clock speed</label><div class="suffix"><input type="number" id="f-clock" name="clock" min="1" max="250" step="any" value="{{.Form.Clock}}"><span class="muted">%</span></div></div>
+          </div>
+          <div class="grid-3" style="margin-top: 16px">
+            <div class="field"><label for="f-number">Level number</label><input type="number" id="f-number" name="number" value="{{.Form.Number}}" class="mono"></div>
+          </div>
+          {{if .PerMachine}}<p class="muted" style="margin-top: 14px">{{.PerMachine}} Rates below follow the machine count and clock.</p>{{end}}
+          {{if lt $l.Efficiency 1.0}}<p class="error" style="margin-top: 14px">Short inputs: this level runs at {{load $l.Efficiency}}%.</p>{{end}}
+        </section>
+
+        <section class="card flush" aria-labelledby="h-in">
+          <div class="card-head" style="padding: 20px 20px 0"><h2 id="h-in">Inputs</h2><span class="small muted">From the recipe. Pick a port for each.</span></div>
+          {{if .Inputs}}
+          <table class="table">
+            <thead><tr><th scope="col" style="width: 30%">Item</th><th scope="col" style="width: 14%">Needed</th><th scope="col" style="width: 20%">Port</th><th scope="col" style="width: 16%">Port supply</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+            <tbody>
+            {{range .Inputs}}{{template "flow-row" .}}{{end}}
+            </tbody>
+          </table>
+          {{else}}<p class="empty" style="margin: 0 20px 20px">This recipe has no input.</p>{{end}}
+        </section>
+
+        <section class="card flush" aria-labelledby="h-out">
+          <div class="card-head" style="padding: 20px 20px 0"><h2 id="h-out">Outputs</h2><span class="small muted">This level is the only source of its output ports.</span></div>
+          <table class="table">
+            <thead><tr><th scope="col" style="width: 30%">Item</th><th scope="col" style="width: 14%">Produced</th><th scope="col" style="width: 20%">Port</th><th scope="col" style="width: 16%">Readers</th><th scope="col" style="width: 20%">Status</th></tr></thead>
+            <tbody>
+            {{range .Outputs}}{{template "flow-row" .}}{{end}}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <label for="f-notes" class="strong" style="display: block; font-size: 15px; margin-bottom: 8px">Notes</label>
+          <textarea id="f-notes" name="notes" rows="3">{{.Form.Notes}}</textarea>
+          <div class="inline" style="margin-top: 8px; justify-content: space-between">
+            <p class="small muted">Changes save as you go.</p>
+            <noscript><button class="btn primary" type="submit">Save</button></noscript>
+          </div>
+        </section>
+      </form>
+    </main>
+
+    <aside class="side" style="flex: 1 1 320px; max-width: 380px">
+      <section class="card" aria-labelledby="h-plan">
+        <h2 id="h-plan">Floor plan · {{levelCode $lv.Number}}</h2>
+        <p class="small muted" style="margin: 2px 0 16px">Lifts this level touches. Top view, north up.</p>
+        {{template "port-map" (dict "Map" .Map "Center" (printf "%d × %s" $lv.Machines (or (and $l.Recipe $l.Recipe.ProducedIn.Name) "machine")) "Fill" true)}}
+        <div class="legend">
+          <span><span class="swatch" style="background: #1a4f8a"></span>Input</span>
+          <span><span class="swatch" style="background: #b23c0c"></span>Output</span>
+          <span><span class="swatch" style="background: #d9d9d4"></span>Other levels</span>
+        </div>
+      </section>
+
+      {{if $l.Issues}}
+      <section class="card warn" aria-labelledby="h-lissues">
+        <h2 id="h-lissues" style="margin-bottom: 8px">{{len $l.Issues}} issue{{if gt (len $l.Issues) 1}}s{{end}} on this level</h2>
+        {{range $l.Issues}}<p style="margin-bottom: 8px"><strong>{{.Title}}</strong> {{.Detail}}</p>{{end}}
+      </section>
+      {{end}}
+
+      <nav class="card stack" aria-label="Neighbour levels">
+        {{with .Above}}<a class="btn" href="/factories/{{$f.ID}}/levels/{{.Level.ID}}">↑ {{.Label}}</a>{{else}}<span class="muted">Top floor</span>{{end}}
+        {{with .Below}}<a class="btn" href="/factories/{{$f.ID}}/levels/{{.Level.ID}}">↓ {{.Label}}</a>{{else}}<span class="muted">Ground floor of the plan</span>{{end}}
+      </nav>
+
+      <form method="post" action="{{.URL}}/delete" hx-confirm="Delete {{levelCode $lv.Number}} {{$lv.Name}}?">
+        <button class="btn danger" type="submit" style="width: 100%">Delete level</button>
+      </form>
+    </aside>
+  </div>
+</div>
+{{end}}
+
+{{define "flow-row"}}
+<tr>
+  <td><span class="item"><img class="icon" src="{{.Flow.Item.URLImage}}" alt="" loading="lazy"><span class="swatch" style="background: {{.Flow.Item.Color}}" aria-hidden="true"></span><strong>{{.Flow.Item.Name}}</strong></span></td>
+  <td class="num">{{rate .Flow.Rate}} {{.Flow.Item.Unit}}</td>
+  <td>
+    {{if .Flow.Port}}
+    <span class="inline"><span class="mono strong">{{.Flow.Port.Port}}</span><a class="link" href="{{.PickURL}}" hx-get="{{.PickURL}}" hx-target="#dialog-body" hx-select="#picker" hx-swap="innerHTML" hx-push-url="false">Change</a></span>
+    {{else}}
+    <a class="btn dashed" href="{{.PickURL}}" hx-get="{{.PickURL}}" hx-target="#dialog-body" hx-select="#picker" hx-swap="innerHTML" hx-push-url="false">Choose port…</a>
+    {{end}}
+  </td>
+  <td><div>{{.Supply}}</div>{{if .Note}}<div class="small muted">{{.Note}}</div>{{end}}</td>
+  <td><span class="chip {{.Tone}}">{{or .Status "OK"}}</span></td>
+</tr>
+{{end}}

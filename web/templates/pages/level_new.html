@@ -1,0 +1,44 @@
+{{define "content"}}
+{{$f := .Factory}}
+<div class="page">
+  <div class="row">
+    <div class="side" style="flex: 1 1 280px; max-width: 340px">{{template "level-list" (dict "Plan" .Plan "Current" 0)}}</div>
+    <main class="grow" style="max-width: 760px">
+      <div>
+        <p class="crumb"><a href="/factories/{{$f.ID}}">{{$f.Name}}</a> / Levels / New</p>
+        <h1>New level</h1>
+        <p class="muted">{{if eq .Form.Kind "io"}}An I/O level runs no recipe: ports wired on it reach openings in the outer wall, where feeds come in and exports go out.{{else}}A level runs one recipe. Its inputs and outputs come from the recipe; you pick their ports next.{{end}}</p>
+      </div>
+      <nav class="seg-links" aria-label="Kind of level" style="align-self: flex-start">
+        <a href="/factories/{{$f.ID}}/levels/new" {{if ne .Form.Kind "io"}}aria-current="true"{{end}}>Production</a>
+        <a href="/factories/{{$f.ID}}/levels/new?kind=io" {{if eq .Form.Kind "io"}}aria-current="true"{{end}}>I/O</a>
+      </nav>
+      <form class="card stack" method="post" action="/factories/{{$f.ID}}/levels" style="gap: 16px">
+        {{template "error" .Error}}
+        <input type="hidden" name="kind" value="{{.Form.Kind}}">
+        {{if eq .Form.Kind "io"}}
+        <div class="grid-3">
+          <div class="field"><label for="f-number">Level</label><input type="number" id="f-number" name="number" value="{{.Form.Number}}" class="mono" required></div>
+          <div class="field" style="grid-column: span 2"><label for="f-name">Name <span class="muted">(optional)</span></label><input type="text" id="f-name" name="name" value="{{.Form.Name}}" placeholder="I/O"></div>
+        </div>
+        <p class="small muted">Ports reach the wall on the lowest I/O level unless you wire a side or a position elsewhere.</p>
+        {{else}}
+        <div class="grid-3">
+          <div class="field"><label for="f-number">Level</label><input type="number" id="f-number" name="number" value="{{.Form.Number}}" class="mono" required></div>
+          <div class="field" style="grid-column: span 2"><label for="f-recipe">Recipe</label>{{template "recipe-select" (dict "Buildings" .Buildings "Selected" .Form.Recipe)}}</div>
+        </div>
+        <div class="grid-3">
+          <div class="field"><span class="label" id="l-machines">Machines</span>
+            <div class="stepper"><button type="button" data-step="-1" aria-label="One machine less">−</button><input type="number" id="f-machines" name="machines" min="1" max="9999" value="{{.Form.Machines}}" aria-labelledby="l-machines"><button type="button" data-step="1" aria-label="One machine more">+</button></div>
+          </div>
+          <div class="field"><label for="f-clock">Clock speed</label><div class="suffix"><input type="number" id="f-clock" name="clock" min="1" max="250" step="any" value="{{.Form.Clock}}"><span class="muted">%</span></div></div>
+          <div class="field"><label for="f-name">Name <span class="muted">(optional)</span></label><input type="text" id="f-name" name="name" value="{{.Form.Name}}" placeholder="Defaults to the product"></div>
+        </div>
+        {{end}}
+        <input type="hidden" name="status" value="planned">
+        <div class="inline"><button class="btn primary" type="submit">Create level</button><a class="btn" href="/factories/{{$f.ID}}">Cancel</a></div>
+      </form>
+    </main>
+  </div>
+</div>
+{{end}}

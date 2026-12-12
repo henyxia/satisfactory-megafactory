@@ -1,0 +1,129 @@
+{{define "content"}}
+{{$f := .Factory}}{{$p := .Plan}}
+<div class="page">
+  <div class="row">
+    <div class="side" style="flex: 1 1 280px; max-width: 340px">{{template "level-list" (dict "Plan" $p "Current" 0)}}</div>
+    <main class="grow" style="flex-basis: 640px">
+      <div class="page-head">
+        <div>
+          <p class="crumb"><a href="/">Megafactories</a> / {{$f.Name}}</p>
+          <h1>{{$f.Name}}</h1>
+        </div>
+        <div class="inline">
+          <a class="btn" href="/factories/{{$f.ID}}/settings">Settings</a>
+          <a class="btn primary" href="/factories/{{$f.ID}}/levels/new">+ New level</a>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="small muted">Levels</div><div class="value">{{.S.Counts.Total}}</div><div class="small muted">{{.S.Counts.Done}} done · {{.S.Counts.Building}} building · {{.S.Counts.Planned}} planned</div></div>
+        <div class="kpi"><div class="small muted">Ports in use</div><div class="value">{{.S.UsedPorts}} <small>/ {{$f.PortCount}}</small></div><div class="small muted">{{.S.LevelPorts}} level outputs · {{.S.FeedPorts}} feeds</div></div>
+        <a class="kpi" href="/factories/{{$f.ID}}/ports?show=feeds"><div class="small muted">Raw input</div><div class="value">{{rate .S.Raw}}<small> /min</small></div><div class="small muted">{{range $i, $r := .S.RawItems}}{{if $i}} · {{end}}{{$r.Item.Name}} {{rate $r.Rate}}{{else}}No feed yet{{end}}</div></a>
+        <a class="kpi{{if $p.Issues}} warn{{end}}" href="#issues"><div class="small muted">Issues</div><div class="value">{{len $p.Issues}}</div><div class="small muted">{{if $p.Issues}}see below{{else}}all flows balance{{end}}</div></a>
+      </div>
+
+      <section class="card port-section" id="port-section" aria-labelledby="h-map">
+        {{$q := .Q}}
+        <div class="map-toolbar">
+          <div class="stack" style="flex: 1; min-width: 300px; gap: 10px">
+            <div class="inline" style="gap: 12px">
+              <h2 id="h-map">Port map</h2>
+              <nav class="seg-links" aria-label="Map layout">
+                <a href="{{$q.WithLayout "bands"}}" hx-get="{{$q.WithLayout "bands"}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if .IsBands}}aria-current="true"{{end}}>Bands</a>
+                <a href="{{$q.WithLayout "square"}}" hx-get="{{$q.WithLayout "square"}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if not .IsBands}}aria-current="true"{{end}}>Square</a>
+              </nav>
+              {{if .IsBands}}
+              <span class="small muted">All bands:</span>
+              <nav class="seg-links" aria-label="View of every band">
+                <a href="{{$q.AllOutside false}}" hx-get="{{$q.AllOutside false}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if eq $q.Outside ""}}aria-current="true"{{end}}>1 → {{$f.MaxPositions}}</a>
+                <a href="{{$q.AllOutside true}}" hx-get="{{$q.AllOutside true}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if eq $q.Outside "NESW"}}aria-current="true"{{end}}>Outside view</a>
+              </nav>
+              {{else}}<span class="small muted">Top view, north up. Click a slot.</span>{{end}}
+            </div>
+            <div class="inline" role="group" aria-label="Highlight">
+              <a class="chipl" href="{{$q.NoHL}}" hx-get="{{$q.NoHL}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" aria-current="{{eq $q.HL ""}}">All</a>
+              <a class="chipl" href="{{$q.Toggle "issues"}}" hx-get="{{$q.Toggle "issues"}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" aria-current="{{eq $q.HL "issues"}}" title="Ports with at least one issue">With issues · {{.Issues}}</a>
+              <a class="chipl" href="{{$q.Toggle "free"}}" hx-get="{{$q.Toggle "free"}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" aria-current="{{eq $q.HL "free"}}">Free · {{.Free}}</a>
+              {{if .Legend}}<span class="sep" aria-hidden="true"></span>{{end}}
+              {{range .Legend}}
+              <a class="chipl item-chip" href="{{$q.Toggle .Key}}" hx-get="{{$q.Toggle .Key}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" aria-current="{{.On}}"><span class="swatch" style="background: {{.Item.Color}}" aria-hidden="true"></span>{{.Item.Name}} <span class="muted">{{.Count}}</span></a>
+              {{end}}
+              {{if .Others}}
+              <form method="get" action="/factories/{{$f.ID}}" hx-get="/factories/{{$f.ID}}" hx-trigger="change" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" class="inline">
+                {{if $q.Port}}<input type="hidden" name="port" value="{{$q.Port}}">{{end}}
+                {{if $q.Layout}}<input type="hidden" name="layout" value="{{$q.Layout}}">{{end}}
+                {{if $q.Outside}}<input type="hidden" name="outside" value="{{$q.Outside}}">{{end}}
+                <label for="hl-more" class="sr-only">Highlight another item</label>
+                <select id="hl-more" name="hl" class="chip-select">
+                  <option value="">More items…</option>
+                  {{range .Others}}<option value="{{.Key}}" {{if .On}}selected{{end}}>{{.Item.Name}} · {{.Count}}</option>{{end}}
+                </select>
+                <noscript><button class="btn small" type="submit">Show</button></noscript>
+              </form>
+              {{end}}
+            </div>
+          </div>
+          {{if .IsBands}}
+          <div class="compass mono" role="img" aria-label="Numbering seen from above: north {{(index .Compass "N").Arrow}}, east {{(index .Compass "E").Arrow}}, south {{(index .Compass "S").Arrow}}, west {{(index .Compass "W").Arrow}}">
+            <span></span><span class="n">N 1{{(index .Compass "N").Arrow}}</span><span></span>
+            <span class="w">W {{(index .Compass "W").Arrow}}</span><span class="c">top view</span><span class="e">E {{(index .Compass "E").Arrow}}</span>
+            <span></span><span class="s">S 1{{(index .Compass "S").Arrow}}</span><span></span>
+          </div>
+          {{end}}
+        </div>
+
+        {{if .IsBands}}
+        <div class="bands" style="--slot: {{.Slot}}px">
+          {{range .Bands}}
+          <div class="band">
+            <div class="band-head">
+              <strong>{{.Name}}</strong>
+              <nav class="seg-links small" aria-label="{{.Name}} band view">
+                <a href="{{.NumURL}}" hx-get="{{.NumURL}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if not .Outside}}aria-current="true"{{end}}>1 → {{len .Positions}}</a>
+                <a href="{{.OutURL}}" hx-get="{{.OutURL}}" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true" {{if .Outside}}aria-current="true"{{end}}>Outside view</a>
+              </nav>
+              <span class="small muted">{{.Note}}</span>
+              <span style="flex: 1"></span>
+              <span class="small muted"><span class="mono" style="color: var(--ink)">{{.Used}}</span> / {{.Total}} used</span>
+              <span class="bar" style="width: 80px; min-width: 80px"><span style="width: {{.Pct}}%; background: var(--muted)"></span></span>
+              <a class="link" href="{{.FocusURL}}">Focus →</a>
+            </div>
+            <div class="band-strip-wrap">
+              <span class="end mono" title="{{.EndL.Name}} end">{{.EndL}}</span>
+              <div class="band-strip" hx-target="#port-section" hx-select="#port-section" hx-swap="outerHTML" hx-push-url="true">{{range .Positions}}<div class="bpos"><span class="ruler mono" aria-hidden="true">{{.Label}}</span>{{template "map-pos" .}}</div>{{end}}</div>
+              <span class="end mono" title="{{.EndR.Name}} end">{{.EndR}}</span>
+            </div>
+          </div>
+          {{end}}
+        </div>
+        <div class="detail strip" aria-live="polite">{{template "port-detail" .}}</div>
+        {{else}}
+        <div class="map-wrap">
+          <div>
+            {{template "port-map" (dict "Map" .Map "Center" "Top view · all levels · north up" "Fill" false)}}
+            <p class="small muted" style="margin-top: 12px; max-width: 460px">Each position is 2 × 2 slots: HL HR above, LL LR below. Numbering per side is set in <a class="link" href="/factories/{{$f.ID}}/settings">settings</a>.</p>
+          </div>
+          <div class="detail" aria-live="polite">{{template "port-detail" .}}</div>
+        </div>
+        {{end}}
+      </section>
+
+      <div class="row">
+        <section class="card" id="issues" style="flex: 1 1 380px" aria-labelledby="h-issues">
+          <h2 id="h-issues" style="margin-bottom: 12px">Issues</h2>
+          {{template "issues" (dict "Issues" $p.Issues "FID" $f.ID "Q" .Q)}}
+        </section>
+        <section class="card" style="flex: 1 1 380px" aria-labelledby="h-end">
+          <h2 id="h-end" style="margin-bottom: 12px">End products</h2>
+          {{range .S.EndProducts}}
+          <a class="list-row" href="/factories/{{$f.ID}}?port={{.Port.Key}}">{{template "item" .Item}}<span><span class="mono">{{rate .Supply}} {{.Item.Unit}}</span> <span class="muted">· {{.Port}}</span></span></a>
+          {{else}}
+          <p class="empty">No end product yet: every output is read by another level.</p>
+          {{end}}
+          {{if pos .S.Surplus}}<div class="list-row"><span class="muted">Surplus on other ports</span><span class="mono">{{signed .S.Surplus}} /min</span></div>{{end}}
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+{{end}}

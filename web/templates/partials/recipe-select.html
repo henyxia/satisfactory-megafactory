@@ -1,0 +1,12 @@
+{{/* Recipe dropdown grouped by building: dict "Buildings" groups "Selected" slug. */}}
+{{define "recipe-select"}}
+{{$sel := .Selected}}
+<select id="f-recipe" name="recipe" required>
+  <option value="" {{if not $sel}}selected{{end}} disabled>Choose a recipe</option>
+  {{range .Buildings}}
+  <optgroup label="{{.Building.Name}}">
+    {{range .Recipes}}<option value="{{.Slug}}" {{if eq .Slug $sel}}selected{{end}}>{{.Name}}</option>{{end}}
+  </optgroup>
+  {{end}}
+</select>
+{{end}}
